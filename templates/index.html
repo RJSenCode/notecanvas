@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notecanvas</title>
+<script>document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header id="topbar">
+  <div class="left"><button id="projbtn" class="ib" data-icon="folder" title="All projects"></button><nav id="crumbs" aria-label="Board path"></nav></div>
+  <div class="center">
+    <div class="group">
+      <button id="undo" class="ib" data-icon="undo" title="Undo (Ctrl+Z)" disabled></button>
+      <button id="redo" class="ib" data-icon="redo" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled></button>
+    </div>
+    <div class="group" id="align" aria-label="Align selected cards">
+      <button class="ib" data-align="left" data-icon="align-left" title="Align left" disabled></button>
+      <button class="ib" data-align="hcenter" data-icon="align-hcenter" title="Align horizontal centers" disabled></button>
+      <button class="ib" data-align="right" data-icon="align-right" title="Align right" disabled></button>
+      <span class="div"></span>
+      <button class="ib" data-align="top" data-icon="align-top" title="Align top" disabled></button>
+      <button class="ib" data-align="vcenter" data-icon="align-vcenter" title="Align vertical centers" disabled></button>
+      <button class="ib" data-align="bottom" data-icon="align-bottom" title="Align bottom" disabled></button>
+      <span class="div"></span>
+      <button class="ib" data-align="dist-h" data-icon="dist-h" title="Distribute horizontally (3+ cards)" disabled></button>
+      <button class="ib" data-align="dist-v" data-icon="dist-v" title="Distribute vertically (3+ cards)" disabled></button>
+    </div>
+    <div class="group">
+      <button id="zoomout" class="ib" data-icon="zoom-out" title="Zoom out"></button>
+      <button id="zoom" class="txt" title="Reset zoom to 100%">100%</button>
+      <button id="zoomin" class="ib" data-icon="zoom-in" title="Zoom in"></button>
+  <button id="fit" class="ib" title="Fit all cards"></button>
+    </div>
+  </div>
+  <div id="corner"><button id="filebtn" class="ib" data-icon="download" title="Save, open and export"></button><button id="theme" class="ib" title="Switch light/dark theme"></button></div>
+</header>
+<div id="filemenu" hidden>
+  <button id="msave" data-icon="download" data-label="Save project file (.nova)"></button>
+  <button id="mopen" data-icon="upload" data-label="Open project file…"></button>
+  <button id="mexport" data-icon="image" data-label="Export as image / PDF…"></button>
+</div>
+<input id="projfile" type="file" accept=".nova,.json,application/json,.notecanvas" hidden>
+<div id="exportlayer" hidden>
+  <div id="xbox" hidden>
+    <i data-h="nw"></i><i data-h="n"></i><i data-h="ne"></i><i data-h="e"></i><i data-h="se"></i><i data-h="s"></i><i data-h="sw"></i><i data-h="w"></i>
+  </div>
+  <div id="xpanel">
+    <h3>Export</h3>
+    <p class="xhelp">Drag on the board to draw the area to export. Drag the box to move it, or its handles to resize.</p>
+    <label>Format<select id="xfmt"><option value="png">PNG</option><option value="jpeg">JPEG</option><option value="webp">WebP</option><option value="pdf">PDF</option></select></label>
+    <label>Resolution<select id="xscale"><option value="0.5">0.5× (small)</option><option value="1">1× (screen)</option><option value="2" selected>2× (sharp)</option><option value="3">3×</option><option value="4">4× (print)</option></select></label>
+    <label id="xqrow">Quality<span class="rng"><input id="xq" type="range" min="10" max="100" value="92"><output id="xqv">92%</output></span></label>
+    <label>Background<select id="xbg"><option value="theme">Current theme</option><option value="white">White</option><option value="transparent">Transparent</option></select></label>
+    <button id="xall" class="txt">Select everything</button>
+    <p id="xinfo"></p>
+    <div class="xbtns"><button id="xcancel" class="txt">Cancel</button><button id="xgo" class="txt primary">Export</button></div>
+  </div>
+</div>
+
+<div id="tabs" aria-label="Open projects"></div>
+<div id="fmtbar" hidden>
+  <select id="ffont" title="Font"></select>
+  <input id="fsize" type="number" min="8" max="160" title="Font size">
+  <input id="fcolor" type="color" title="Text color">
+  <span class="div"></span>
+  <button data-fmt="b" data-icon="bold" title="Bold (Ctrl+B)"></button>
+  <button data-fmt="i" data-icon="italic" title="Italic (Ctrl+I)"></button>
+  <button data-fmt="u" data-icon="underline" title="Underline (Ctrl+U)"></button>
+  <span class="div"></span>
+  <button data-fmt="ul" data-icon="ul" title="Bulleted list (or type &quot;- &quot;)"></button>
+  <button data-fmt="ol" data-icon="ol" title="Numbered list (or type &quot;1. &quot;)"></button>
+  <select id="flist" title="List style"></select>
+  <span class="div"></span>
+  <button data-fmt="a:left" data-icon="ta-left" title="Text left"></button>
+  <button data-fmt="a:center" data-icon="ta-center" title="Text center"></button>
+  <button data-fmt="a:right" data-icon="ta-right" title="Text right"></button>
+  <button data-fmt="d:ltr" data-icon="dir-ltr" title="Left-to-right text"></button>
+  <button data-fmt="d:rtl" data-icon="dir-rtl" title="Right-to-left text (Arabic, Persian)"></button>
+  <span class="div"></span>
+  <button data-fmt="reset" data-icon="x" title="Clear formatting"></button>
+</div>
+<div id="dash" hidden>
+  <div class="panel">
+    <div class="phead"><h2>Projects</h2><button id="importproj" class="primary"></button><button id="newproj" class="primary"></button><button id="closedash" data-icon="x" class="ib" title="Close"></button></div>
+    <div id="projgrid"></div>
+  </div>
+</div>
+<aside id="toolbar" aria-label="Add to board">
+  <button data-add="note" data-icon="note" data-label="Note" title="Add a note"></button>
+  <button data-add="todo" data-icon="todo" data-label="To-do" title="Add a to-do list"></button>
+  <button data-add="column" data-icon="column" data-label="Column" title="Column: moves the cards inside it"></button>
+  <button data-add="comment" data-icon="comment" data-label="Comment" title="Add a comment"></button>
+  <button data-add="table" data-icon="table" data-label="Table" title="Add a table"></button>
+  <button id="moretool" data-icon="more" title="More cards"></button>
+  <span class="div"></span>
+  <button data-add="link" data-icon="link" data-label="Link" title="Add a link"></button>
+  <button data-add="image" data-icon="image" data-label="Image" title="Add an image (or paste / drop one onto the canvas)"></button>
+  <button data-add="file" data-icon="upload" data-label="Upload" title="Upload a file"></button>
+  <button data-add="board" data-icon="board" data-label="Board" title="Add a nested board"></button>
+  <span class="div"></span>
+  <button id="arrowtool" data-icon="arrow" data-label="Arrow" title="Arrow: click or drag onto the board. Press A to draw one directly"></button>
+  <button id="labeltool" data-icon="label" data-label="Label" title="Label: click anywhere on the board and type"></button>
+  <button id="drawtool" data-icon="draw" data-label="Draw" title="Draw freehand anywhere on the board (D)"></button>
+</aside>
+<div id="more" hidden>
+  <button data-add="color" data-icon="color" data-label="Color"></button>
+  <button data-add="document" data-icon="document" data-label="Document"></button>
+  <button data-add="audio" data-icon="audio" data-label="Audio"></button>
+  <button data-add="map" data-icon="map" data-label="Map"></button>
+  <button data-add="video" data-icon="video" data-label="Video"></button>
+  <button data-add="heading" data-icon="heading" data-label="Heading"></button>
+</div>
+<div id="arrowbar" hidden></div>
+<div id="drawlayer" hidden><svg id="drawsvg"><g id="drawg"></g></svg></div>
+<div id="drawbar" hidden>
+  <div id="dwidths" hidden></div>
+  <button data-dt="pen" class="on" title="Pen"></button>
+  <button data-dt="eraser" title="Eraser"></button>
+  <span class="div"></span>
+  <span id="dcolors"></span>
+  <input id="dcolor" type="color" value="#1f2933" title="Pen color">
+  <button id="dwidth" title="Pen size"></button>
+  <span class="div"></span>
+  <button id="dundo" title="Undo (Ctrl+Z)"></button>
+  <button id="dredo" title="Redo (Ctrl+Y)"></button>
+  <span class="div"></span>
+  <button id="dcancel" class="txt" title="Discard (Esc)">Discard</button>
+  <button id="dsave" class="txt primary" title="Save the drawing (Ctrl+Enter)">Save</button>
+</div>
+<div id="qk"><div id="qkpanel" hidden></div><button id="qkbtn" title="Shortcuts"></button></div>
+<div id="lightbox" hidden><img alt=""></div>
+<main id="viewport"><div id="world"></div></main>
+<div id="marquee" hidden></div>
+<p id="hint">Drag empty space to select · Space or middle-drag to pan · Scroll pans, Ctrl+scroll zooms · Shift-click multi-selects · Double-click for a note</p>
+<script src="{{ url_for('static', filename='vendor/html-to-image.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
